@@ -1,0 +1,240 @@
+ <!DOCTYPE html>
+<html>
+<head>
+    <title>Geo Race Game!</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #f0f0f0;
+            text-align: center;
+        }
+        #game-container {
+            width: 800px;
+            margin: 20px auto;
+            background: white;
+            padding: 20px;
+            border: 5px solid #333;
+            border-radius: 10px;
+        }
+        /* Track Styles */
+        #track {
+            width: 100%;
+            height: 250px;
+            background-color: #555;
+            position: relative;
+            margin-bottom: 20px;
+            border-top: 4px dashed white;
+            border-bottom: 4px dashed white;
+        }
+        .finish-line {
+            position: absolute;
+            right: 50px;
+            top: 0;
+            width: 15px;
+            height: 100%;
+            background: repeating-linear-gradient(0deg, #fff, #fff 10px, #000 10px, #000 20px);
+        }
+        /* Racer Styles */
+        .racer {
+            position: absolute;
+            left: 10px;
+            width: 50px;
+            height: 30px;
+            line-height: 30px;
+            font-weight: bold;
+            color: white;
+            border-radius: 5px;
+            transition: left 0.1s linear;
+        }
+        #player { background-color: #ff0000; top: 20px; }
+        #bot1 { background-color: #0000ff; top: 90px; }
+        #bot2 { background-color: #008000; top: 160px; }
+
+        /* Quiz Styles */
+        #quiz-box {
+            background-color: #e0e0e0;
+            padding: 15px;
+            border-radius: 5px;
+            min-height: 180px;
+        }
+        .btn {
+            display: inline-block;
+            width: 40%;
+            margin: 10px;
+            padding: 12px;
+            background-color: #fff;
+            border: 2px solid #333;
+            cursor: pointer;
+            font-size: 16px;
+            border-radius: 5px;
+        }
+        .btn:hover {
+            background-color: #ddd;
+        }
+        #feedback {
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 10px;
+            height: 25px;
+        }
+        #start-btn {
+            padding: 15px 30px;
+            font-size: 20px;
+            background-color: #4CAF50;
+            color: white;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🌍 Geo Speed Racer 🏎️</h1>
+    <p>Answer questions correctly to get a massive speed boost and beat the bots!</p>
+
+    <div id-="game-container">
+        <!-- The Racing Track -->
+        <div id="track">
+            <div class="finish-line"></div>
+            <div id="player" class="racer">YOU</div>
+            <div id="bot1" class="racer">Bot 1</div>
+            <div id="bot2" class="racer">Bot 2</div>
+        </div>
+
+        <!-- Controls and Quiz Area -->
+        <div id="game-controls">
+            <button id="start-btn" onclick="startGame()">START RACE!</button>
+        </div>
+
+        <div id="quiz-box" style="display:none;">
+            <h2 id="question-text">Question goes here?</h2>
+            <button class="btn" id="opt0" onclick="checkAnswer(0)">A</button>
+            <button class="btn" id="opt1" onclick="checkAnswer(1)">B</button><br>
+            <button class="btn" id="opt2" onclick="checkAnswer(2)">C</button>
+            <button class="btn" id="opt3" onclick="checkAnswer(3)">D</button>
+            <div id="feedback"></div>
+        </div>
+    </div>
+
+<script>
+// ALL MY GLOBAL VARIABLES (Noob style setup)
+var playerLeft = 10;
+var bot1Left = 10;
+var bot2Left = 10;
+var gameInterval;
+var gameRunning = false;
+var currentQuestionIndex = 0;
+
+// The finish line position in pixels
+var finishLineX = 730; 
+
+// Simple array of questions
+var questions = [
+    { q: "What is the capital of France?", a: ["London", "Berlin", "Paris", "Madrid"], correct: 2 },
+    { q: "Which is the largest ocean on Earth?", a: ["Atlantic Ocean", "Indian Ocean", "Arctic Ocean", "Pacific Ocean"], correct: 3 },
+    { q: "What country has the largest population?", a: ["India", "USA", "China", "Brazil"], correct: 0 },
+    { q: "Which continent is Egypt located in?", a: ["Asia", "Africa", "Europe", "South America"], correct: 1 },
+    { q: "What is the capital of Japan?", a: ["Seoul", "Beijing", "Tokyo", "Bangkok"], correct: 2 },
+    { q: "Which river is the longest in the world?", a: ["Amazon", "Nile", "Mississippi", "Yangtze"], correct: 1 },
+    { q: "What is the smallest country in the world?", a: ["Monaco", "Malta", "Vatican City", "San Marino"], correct: 2 }
+];
+
+// Start the game loop
+function startGame() {
+    // reset positions if replaying
+    playerLeft = 10;
+    bot1Left = 10;
+    bot2Left = 10;
+    currentQuestionIndex = 0;
+    document.getElementById("player").style.left = playerLeft + "px";
+    document.getElementById("bot1").style.left = bot1Left + "px";
+    document.getElementById("bot2").style.left = bot2Left + "px";
+    document.getElementById("feedback").innerText = "";
+    
+    // hide start button, show quiz
+    document.getElementById("start-btn").style.display = "none";
+    document.getElementById("quiz-box").style.display = "block";
+    
+    gameRunning = true;
+    loadQuestion();
+    
+    // Game loop ticks every 100 milliseconds
+    gameInterval = setInterval(gameTick, 100);
+}
+
+// This runs constantly to move bots and check for winners
+function gameTick() {
+    if (!gameRunning) return;
+
+    // Move player forward very slowly by default
+    playerLeft += 1;
+    document.getElementById("player").style.left = playerLeft + "px";
+
+    // Move bots forward with random slight speeds
+    bot1Left += Math.floor(Math.random() * 4) + 1;
+    bot2Left += Math.floor(Math.random() * 4) + 1;
+    
+    document.getElementById("bot1").style.left = bot1Left + "px";
+    document.getElementById("bot2").style.left = bot2Left + "px";
+
+    // Check if anyone crossed the finish line
+    if (playerLeft >= finishLineX) {
+        endGame("🎉 YOU WIN! You are a geography master!");
+    } else if (bot1Left >= finishLineX) {
+        endGame("❌ Bot 1 Won! You were too slow.");
+    } else if (bot2Left >= finishLineX) {
+        endGame("❌ Bot 2 Won! Better luck next time.");
+    }
+}
+
+// Put the question details into the HTML buttons
+function loadQuestion() {
+    // If we run out of questions, loop back to the first one
+    if (currentQuestionIndex >= questions.length) {
+        currentQuestionIndex = 0;
+    }
+    
+    var currentQ = questions[currentQuestionIndex];
+    document.getElementById("question-text").innerText = currentQ.q;
+    document.getElementById("opt0").innerText = currentQ.a[0];
+    document.getElementById("opt1").innerText = currentQ.a[1];
+    document.getElementById("opt2").innerText = currentQ.a[2];
+    document.getElementById("opt3").innerText = currentQ.a[3];
+}
+
+// Check if player clicked the right button
+function checkAnswer(selectedOption) {
+    if (!gameRunning) return;
+    
+    var currentQ = questions[currentQuestionIndex];
+    
+    if (selectedOption === currentQ.correct) {
+        document.getElementById("feedback").style.color = "green";
+        document.getElementById("feedback").innerText = "CORRECT! SPEED BOOST!!";
+        // Give player a massive jump forward
+        playerLeft += 80; 
+        document.getElementById("player").style.left = playerLeft + "px";
+    } else {
+        document.getElementById("feedback").style.color = "red";
+        document.getElementById("feedback").innerText = "WRONG! No boost for you.";
+    }
+    
+    // Go to next question after a brief moment so they see the feedback
+    currentQuestionIndex++;
+    setTimeout(loadQuestion, 800);
+}
+
+// Stop everything and display results
+function endGame(message) {
+    gameRunning = false;
+    clearInterval(gameInterval);
+    alert(message);
+    document.getElementById("start-btn").innerText = "Play Again";
+    document.getElementById("start-btn").style.display = "inline-block";
+    document.getElementById("quiz-box").style.display = "none";
+}
+</script>
+
+</body>
+</html>
